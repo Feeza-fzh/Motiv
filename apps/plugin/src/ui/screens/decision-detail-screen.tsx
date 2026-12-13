@@ -1,28 +1,20 @@
-// decision-detail-screen.tsx – view decision fields, Figma links, revisions, and delete (DET-1, STA-3,4, EDT-2, N-28, N-40).
+// decision-detail-screen.tsx – read-only decision detail view with linked frame navigation and Edit/Supersede/Delete actions (DET-1, STA-3, EDT-2, N-28, N-40).
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from '../App.js';
 import { formatApiError } from '../api/client.js';
-import type { DecisionDetailItem, SelectionNodeItem } from '../api/decision-types.js';
-import {
-  addDecisionLinks,
-  deleteDecision,
-  getDecision,
-  relinkFigmaLink,
-  removeFigmaLink,
-} from '../api/decisions.js';
+import type { DecisionDetailItem } from '../api/decision-types.js';
+import { deleteDecision, getDecision } from '../api/decisions.js';
 import { DecisionDetailBody } from '../components/decision-detail-body.js';
 import { ErrorBanner } from '../components/error-banner.js';
 import { FigmaLinksSection } from '../components/figma-links-section.js';
 import { Spinner } from '../components/spinner.js';
 import { ChevronLeftIcon } from '../components/ui-icons.js';
 import { useAuth } from '../hooks/use-auth.js';
-import { useFigmaFile } from '../hooks/use-figma-file.js';
 import { usePluginMessage } from '../hooks/use-plugin-message.js';
 
 export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
   const { token } = useAuth();
-  const { fileKey, selectedNodes } = useFigmaFile();
   const { navigate } = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,57 +54,6 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
       [pendingNavLinkId],
     ),
   );
-
-  const handleAddLinks = async (nodes: SelectionNodeItem[]) => {
-    if (token === null || !fileKey || busy) return;
-    setActionError(null);
-    setBusy(true);
-    const res = await addDecisionLinks(
-      decisionId,
-      nodes.map((n) => ({
-        fileKey,
-        pageId: n.pageId,
-        nodeId: n.nodeId,
-        nodeName: n.nodeName.slice(0, 200),
-        nodeType: n.nodeType,
-      })),
-      token,
-    );
-    setBusy(false);
-    if (!res.ok) return setActionError(formatApiError(res));
-    void loadDetail();
-  };
-
-  const handleRelinkLink = async (linkId: string, replacement: SelectionNodeItem) => {
-    if (token === null || !fileKey || busy) return;
-    setActionError(null);
-    setBusy(true);
-    const res = await relinkFigmaLink(
-      linkId,
-      {
-        fileKey,
-        pageId: replacement.pageId,
-        nodeId: replacement.nodeId,
-        nodeName: replacement.nodeName.slice(0, 200),
-        nodeType: replacement.nodeType,
-      },
-      token,
-    );
-    setBusy(false);
-    if (!res.ok) return setActionError(formatApiError(res));
-    setMissingLinkIds((prev) => ({ ...prev, [linkId]: false }));
-    void loadDetail();
-  };
-
-  const handleRemoveLink = async (linkId: string) => {
-    if (token === null || busy) return;
-    setActionError(null);
-    setBusy(true);
-    const res = await removeFigmaLink(linkId, token);
-    setBusy(false);
-    if (!res.ok) return setActionError(formatApiError(res));
-    void loadDetail();
-  };
 
   const handleDeleteDecision = async () => {
     if (token === null || busy) return;
@@ -204,13 +145,8 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
 
         <FigmaLinksSection
           links={decision.links}
-          selectedNodes={selectedNodes}
-          busy={busy}
           missingLinkIds={missingLinkIds}
           onNavigateLink={(link) => setPendingNavLinkId(link.id)}
-          onAddLinks={(nodes) => void handleAddLinks(nodes)}
-          onRelinkLink={(linkId, replacement) => void handleRelinkLink(linkId, replacement)}
-          onRemoveLink={(linkId) => void handleRemoveLink(linkId)}
         />
       </section>
 

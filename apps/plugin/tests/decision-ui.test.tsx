@@ -404,7 +404,11 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     expect(mounted.container.textContent).toContain('Node not found');
     expect(mounted.container.textContent).toContain('Card Frame');
 
-    // FIG-5: relink missing node with confirmation after selecting a new node.
+    // Detail screen is strictly read-only until Edit is clicked: no selection box, Relink, or Remove buttons even when selecting a frame on canvas.
+    expect(mounted.container.textContent).not.toContain('Figma selection');
+    expect(buttonByText(mounted.container, 'Add selected frame(s)')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Relink')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Remove')).toBeUndefined();
     await act(async () => {
       dispatchMainMessage({
         type: 'selection:changed',
@@ -419,14 +423,9 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
         ],
       });
     });
-    await act(async () => {
-      buttonByText(mounted.container, 'Relink')?.click();
-    });
-    await act(async () => {
-      buttonByText(mounted.container, 'Confirm relink')?.click();
-    });
-    expect(mounted.container.textContent).toContain('New Card');
-    expect(mounted.container.textContent).not.toContain('Node not found');
+    expect(mounted.container.textContent).not.toContain('New Card');
+    expect(mounted.container.textContent).not.toContain('Figma selection');
+    expect(buttonByText(mounted.container, 'Relink')).toBeUndefined();
 
     // STA-2, N-24: Edit status to REVISITED requires 5+ char reason; editing without status change does not.
     await act(async () => {
