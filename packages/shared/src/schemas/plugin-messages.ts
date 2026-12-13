@@ -9,6 +9,11 @@ const FigmaFrameNodeSchema = z.object({
   pageName: z.string(),
 });
 
+const MarkerLinkTargetSchema = z.object({
+  nodeId: z.string().min(1),
+  pageId: z.string().min(1),
+});
+
 // A-01, N-20, PRD 7.2: shared discriminated unions for plugin <-> UI messages.
 export const UiToMainMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('selection:subscribe') }),
@@ -33,6 +38,19 @@ export const UiToMainMessage = z.discriminatedUnion('type', [
     type: z.literal('ui:resize'),
     width: z.number().int().min(320).max(560),
   }),
+  // Canvas decision markers: sync, remove, and reconcile visual markers attached to frames.
+  z.object({
+    type: z.literal('marker:sync'),
+    decisionId: z.string().min(1),
+    title: z.string().trim().min(1).max(120),
+    fileKey: z.string().min(1),
+    links: z.array(MarkerLinkTargetSchema).max(20),
+  }),
+  z.object({
+    type: z.literal('marker:remove'),
+    decisionId: z.string().min(1),
+  }),
+  z.object({ type: z.literal('marker:reconcile') }),
 ]);
 
 export const MainToUiMessage = z.discriminatedUnion('type', [
@@ -57,6 +75,12 @@ export const MainToUiMessage = z.discriminatedUnion('type', [
     type: z.literal('storage:value'),
     key: z.string().min(1),
     value: z.unknown(),
+  }),
+  z.object({
+    type: z.literal('marker:selected'),
+    decisionId: z.string().min(1),
+    frameNodeId: z.string().min(1),
+    frameName: z.string().nullable(),
   }),
 ]);
 
