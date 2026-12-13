@@ -185,6 +185,9 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
           return jsonRes(created, 201);
         }
         if (u.endsWith('/api/v1/decisions/dec-1') && method === 'GET') {
+          if (!decisions[0]) {
+            return jsonRes({ error: { code: 'NOT_FOUND', message: 'Decision not found' } }, 404);
+          }
           return jsonRes(decisions[0]);
         }
         if (u.endsWith('/api/v1/decisions/dec-1') && method === 'PATCH') {
@@ -379,7 +382,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       {
         pluginMessage: {
           type: 'marker:sync',
-          decisionId: 'd-new-1',
+          decisionId: 'dec-1',
           title: 'Restored Draft Title',
           fileKey: 'open-file-key',
           links: [{ nodeId: '10:1', pageId: '0:1' }],
@@ -556,7 +559,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     await act(async () => {
       dispatchMainMessage({
         type: 'marker:selected',
-        decisionId: 'd-new-1',
+        decisionId: 'dec-1',
         frameNodeId: '10:2',
         frameName: 'Order Summary',
       });
@@ -589,7 +592,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       dialogDelete?.click();
     });
     expect(window.parent.postMessage).toHaveBeenCalledWith(
-      { pluginMessage: { type: 'marker:remove', decisionId: 'd-new-1' } },
+      { pluginMessage: { type: 'marker:remove', decisionId: 'dec-1' } },
       '*',
     );
     expect(mounted.container.textContent).toContain(
@@ -600,7 +603,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     await act(async () => {
       dispatchMainMessage({
         type: 'marker:selected',
-        decisionId: 'd-new-1',
+        decisionId: 'dec-1',
         frameNodeId: '10:2',
         frameName: 'Order Summary',
       });
