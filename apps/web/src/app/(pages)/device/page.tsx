@@ -19,5 +19,5 @@ export default async function DevicePage({
     redirect('/sign-in?next=%2Fdevice');
   }
 
-  return <DeviceApprovalPanel userEmail={user.email} initialCode={rawCode} />;
+  return <DeviceApprovalPanel initialCode={rawCode} />;
 }

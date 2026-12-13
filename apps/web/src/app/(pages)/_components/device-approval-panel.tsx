@@ -6,16 +6,9 @@ import { MotivLogo } from './auth-shell';
 
 type Status = 'idle' | 'connecting' | 'connected' | 'error';
 
-export function DeviceApprovalPanel({
-  userEmail,
-  initialCode,
-}: {
-  readonly userEmail: string;
-  readonly initialCode: string;
-}) {
+export function DeviceApprovalPanel({ initialCode }: { readonly initialCode: string }) {
   const [status, setStatus] = useState<Status>(initialCode ? 'connecting' : 'idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const attemptedRef = useRef(false);
 
   useEffect(() => {
@@ -37,18 +30,10 @@ export function DeviceApprovalPanel({
     });
   }, [initialCode]);
 
-  async function handleSignOutAll(): Promise<void> {
-    setSubmitting(true);
-    await postAuthJson('/api/v1/auth/logout-all');
-    window.location.assign('/sign-in');
-  }
-
   return (
     <main className="auth-shell">
       <section className="auth-card">
         <MotivLogo />
-        <h1 className="auth-title">Connect Motiv</h1>
-        <p className="auth-subtitle">Signed in as {userEmail}</p>
 
         {status === 'connecting' ? (
           <p className="auth-subtitle">Connecting Motiv in Figma...</p>
@@ -71,17 +56,6 @@ export function DeviceApprovalPanel({
             Your account is ready. Return to Figma and click Log in to connect Motiv.
           </p>
         ) : null}
-
-        <div className="auth-links">
-          <button
-            className="auth-link"
-            type="button"
-            disabled={submitting}
-            onClick={handleSignOutAll}
-          >
-            Sign out everywhere
-          </button>
-        </div>
       </section>
     </main>
   );

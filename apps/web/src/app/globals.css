@@ -76,6 +76,8 @@ body {
   padding: var(--spacing-system-very-large-spacing);
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: var(--spacing-system-base-spacing);
 }
 
