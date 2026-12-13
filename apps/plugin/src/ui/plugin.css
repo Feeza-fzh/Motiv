@@ -840,6 +840,7 @@ body,
   width: 100%;
   gap: var(--spacing-system-small-spacing);
   text-align: left;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
 

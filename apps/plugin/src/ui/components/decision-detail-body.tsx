@@ -1,9 +1,12 @@
 // decision-detail-body.tsx – display non-empty decision fields, replacement links, and evidence links (DET-1, STA-3, DEC-4).
 
 import type { DecisionDetailItem } from '../api/decision-types.js';
-import { sendToMain } from '../plugin-bridge.js';
 import { StatusBadge } from './status-badge.js';
 import { ExternalLinkIcon } from './ui-icons.js';
+
+function isSafeHttpUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
+}
 
 const DETAIL_FIELDS: Array<{ key: keyof DecisionDetailItem; label: string }> = [
   { key: 'context', label: 'Context' },
@@ -66,18 +69,21 @@ export function DecisionDetailBody({
         <div className="plugin-detail-section">
           <span className="plugin-section-heading">Evidence links</span>
           <div className="plugin-link-list">
-            {decision.evidenceLinks.map((ev, idx) => (
-              <div key={`${ev.url}-${idx}`} className="plugin-link-row">
-                <button
-                  type="button"
-                  className="plugin-btn-link plugin-evidence-link-btn"
-                  onClick={() => sendToMain({ type: 'open:external', url: ev.url })}
-                >
-                  <span>{ev.label ? `${ev.label} (${ev.url})` : ev.url}</span>
-                  <ExternalLinkIcon />
-                </button>
-              </div>
-            ))}
+            {decision.evidenceLinks
+              .filter((ev) => isSafeHttpUrl(ev.url))
+              .map((ev, idx) => (
+                <div key={`${ev.url}-${idx}`} className="plugin-link-row">
+                  <a
+                    href={ev.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="plugin-btn-link plugin-evidence-link-btn"
+                  >
+                    <span>{ev.label ? `${ev.label} (${ev.url})` : ev.url}</span>
+                    <ExternalLinkIcon />
+                  </a>
+                </div>
+              ))}
           </div>
         </div>
       )}

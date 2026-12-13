@@ -387,6 +387,14 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     expect(mounted.container.textContent).toContain('Restored Draft Title');
     expect(mounted.container.textContent).toContain('Card Frame');
 
+    // DEC-4: evidence links render as direct external anchors so clicking opens the URL in the browser.
+    const evidenceAnchor = mounted.container.querySelector(
+      'a.plugin-evidence-link-btn[href="https://example.com/research"]',
+    ) as HTMLAnchorElement | null;
+    expect(evidenceAnchor).not.toBeNull();
+    expect(evidenceAnchor?.target).toBe('_blank');
+    expect(evidenceAnchor?.rel).toBe('noopener noreferrer');
+
     // DET-1: empty optional fields (e.g. "Alternatives considered") are hidden; sole frame link cannot be removed.
     expect(mounted.container.textContent).not.toContain('Alternatives considered');
     expect(buttonByText(mounted.container, 'Remove')).toBeUndefined();
