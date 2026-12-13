@@ -378,7 +378,8 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     expect(mounted.container.querySelector('[aria-label="Search decisions"]')).not.toBeNull();
     expect(mounted.container.textContent).not.toContain('Document your first decision');
     expect(mounted.container.textContent).toContain('Restored Draft Title');
-    expect(mounted.container.textContent).toContain('Card Frame');
+    expect(mounted.container.querySelector('.plugin-frame-pill')).toBeNull();
+    expect(mounted.container.textContent).not.toContain('Card Frame');
 
     // Open the newly created decision from the dashboard to inspect detail & link workflows.
     await act(async () => {
@@ -506,11 +507,12 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       buttonByText(mounted.container, 'Cancel')?.click();
     });
 
-    // Return to dashboard: frame name displayed, no Whole file scope button or date range filter inputs exist.
+    // Return to dashboard: frame label pills are hidden on the list; no Whole file scope button or date range filter inputs exist.
     await act(async () => {
       buttonByText(mounted.container, 'Back')?.click();
     });
-    expect(mounted.container.textContent).toContain('Order Summary');
+    expect(mounted.container.querySelector('.plugin-frame-pill')).toBeNull();
+    expect(mounted.container.textContent).not.toContain('Order Summary');
     expect(mounted.container.textContent).not.toContain('No frame selected');
     expect(mounted.container.textContent).not.toContain('1 decision');
     expect(buttonByText(mounted.container, 'Whole file')).toBeUndefined();

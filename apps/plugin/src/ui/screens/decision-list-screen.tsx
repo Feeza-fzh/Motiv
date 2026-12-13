@@ -9,7 +9,6 @@ import type { DecisionSummaryItem } from '../api/decision-types.js';
 import { buildDecisionQueryString, listDecisions } from '../api/decisions.js';
 import { DecisionFilterBar } from '../components/decision-filter-bar.js';
 import { ErrorBanner } from '../components/error-banner.js';
-import { NodeTypeIcon } from '../components/node-type-icon.js';
 import { Spinner } from '../components/spinner.js';
 import { StatusBadge } from '../components/status-badge.js';
 import { DocumentEmptyIcon, FileDocumentIcon } from '../components/ui-icons.js';
@@ -286,52 +285,38 @@ export function DecisionListScreen() {
 
         {state.kind === 'loaded' && state.items.length > 0 && (
           <div className="plugin-list">
-            {state.items.map((item) => {
-              const firstLink = item.links[0] ?? null;
-              return (
-                <article key={item.id} className="plugin-list-item">
-                  <div className="plugin-item-meta">
-                    <StatusBadge status={item.status} />
-                    <span className="plugin-caption">{item.decidedAt.slice(0, 10)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="plugin-item-title-btn"
-                    onClick={() => navigate({ name: 'decision-detail', decisionId: item.id })}
-                  >
-                    {item.title}
-                  </button>
-                  <div className="plugin-row">
-                    {firstLink ? (
-                      <span className="plugin-frame-pill">
-                        <NodeTypeIcon nodeType={firstLink.nodeType} />
-                        <span>{firstLink.nodeName}</span>
-                        {item.links.length > 1 && <span>+{item.links.length - 1}</span>}
-                      </span>
-                    ) : (
-                      <span className="plugin-badge-warn">Frame required</span>
-                    )}
-                  </div>
-                  {item.replacedBy && (
-                    <p className="plugin-caption">
-                      Superseded by{' '}
-                      <button
-                        type="button"
-                        className="plugin-btn-link"
-                        onClick={() =>
-                          navigate({
-                            name: 'decision-detail',
-                            decisionId: item.replacedBy?.id ?? item.id,
-                          })
-                        }
-                      >
-                        {item.replacedBy.title}
-                      </button>
-                    </p>
-                  )}
-                </article>
-              );
-            })}
+            {state.items.map((item) => (
+              <article key={item.id} className="plugin-list-item">
+                <div className="plugin-item-meta">
+                  <StatusBadge status={item.status} />
+                  <span className="plugin-caption">{item.decidedAt.slice(0, 10)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="plugin-item-title-btn"
+                  onClick={() => navigate({ name: 'decision-detail', decisionId: item.id })}
+                >
+                  {item.title}
+                </button>
+                {item.replacedBy && (
+                  <p className="plugin-caption">
+                    Superseded by{' '}
+                    <button
+                      type="button"
+                      className="plugin-btn-link"
+                      onClick={() =>
+                        navigate({
+                          name: 'decision-detail',
+                          decisionId: item.replacedBy?.id ?? item.id,
+                        })
+                      }
+                    >
+                      {item.replacedBy.title}
+                    </button>
+                  </p>
+                )}
+              </article>
+            ))}
 
             {state.nextCursor !== null && (
               <div className="plugin-list-footer">

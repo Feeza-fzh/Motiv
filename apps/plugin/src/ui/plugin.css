@@ -560,6 +560,10 @@ body,
   white-space: nowrap;
 }
 
+.plugin-badge {
+  padding: 1px var(--spacing-system-small-spacing);
+}
+
 .plugin-badge::before {
   content: '';
   width: 6px;
@@ -575,22 +579,26 @@ body,
 }
 
 .plugin-badge-proposed {
-  background-color: var(--color-roles-surface-variant);
+  background-color: transparent;
+  border: 1px solid var(--primitives-neutral-v-color-group-neutral-v-70);
   color: var(--color-roles-on-surface-variant);
 }
 
 .plugin-badge-accepted {
-  background-color: var(--color-roles-success-container);
+  background-color: transparent;
+  border: 1px solid var(--primitives-success-color-group-success-60);
   color: var(--color-roles-on-success-container);
 }
 
 .plugin-badge-revisited {
-  background-color: var(--color-roles-secondary-container);
+  background-color: transparent;
+  border: 1px solid var(--primitives-secondary-color-group-secondary-60);
   color: var(--color-roles-on-secondary-container);
 }
 
 .plugin-badge-superseded {
-  background-color: var(--color-roles-tertiary-container);
+  background-color: transparent;
+  border: 1px solid var(--primitives-tertiary-color-group-tertiary-60);
   color: var(--color-roles-on-tertiary-container);
 }
 
@@ -910,22 +918,6 @@ body,
   background-color: var(--color-roles-primary-container);
   color: var(--color-roles-on-primary-container);
   font-weight: var(--plugin-typography-font-weight-strong);
-}
-
-.plugin-frame-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-system-extra-small-spacing);
-  max-width: 100%;
-  padding: 2px var(--spacing-system-small-spacing);
-  border-radius: var(--plugin-radius-radius-medium);
-  background-color: var(--figma-color-bg-secondary, var(--color-roles-surface-container-low));
-  border: 1px solid var(--figma-color-border, var(--primitives-neutral-color-group-neutral-90));
-  color: var(--figma-color-text-secondary, var(--color-roles-on-surface-variant));
-  font-size: var(--plugin-typography-font-size-caption);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .plugin-list-footer {
