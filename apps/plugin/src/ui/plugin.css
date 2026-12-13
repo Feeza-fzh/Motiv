@@ -561,13 +561,17 @@ body,
 }
 
 .plugin-badge {
-  padding: 1px var(--spacing-system-small-spacing);
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 1px 6px;
 }
 
 .plugin-badge::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
   border-radius: var(--plugin-radius-radius-full);
   background-color: currentColor;
   flex-shrink: 0;
