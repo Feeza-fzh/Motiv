@@ -367,12 +367,24 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       buttonByText(mounted.container, 'Add link')?.click();
     });
 
-    // Save first decision -> clears file-keyed draft and navigates directly to the decisions dashboard.
+    // Save first decision -> clears file-keyed draft, creates canvas marker, and navigates directly to the decisions dashboard.
     await act(async () => {
       buttonByText(mounted.container, 'Save decision')?.click();
     });
     expect(window.parent.postMessage).toHaveBeenCalledWith(
       { pluginMessage: { type: 'storage:set', key: 'draft:user-1:open-file-key', value: null } },
+      '*',
+    );
+    expect(window.parent.postMessage).toHaveBeenCalledWith(
+      {
+        pluginMessage: {
+          type: 'marker:sync',
+          decisionId: 'd-new-1',
+          title: 'Restored Draft Title',
+          fileKey: 'open-file-key',
+          links: [{ nodeId: '10:1', pageId: '0:1' }],
+        },
+      },
       '*',
     );
     expect(mounted.container.querySelector('[aria-label="Search decisions"]')).not.toBeNull();
@@ -540,7 +552,29 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     });
     expect(mounted.container.querySelector('[role="menu"]')).toBeNull();
 
-    // Open dec-1 and test EDT-2 / N-40 delete confirmation dialog.
+    // Selecting a canvas marker opens the dedicated strictly read-only decision detail view.
+    await act(async () => {
+      dispatchMainMessage({
+        type: 'marker:selected',
+        decisionId: 'd-new-1',
+        frameNodeId: '10:2',
+        frameName: 'Order Summary',
+      });
+    });
+    expect(mounted.container.textContent).toContain('Read-only');
+    expect(mounted.container.textContent).toContain('Associated frame');
+    expect(mounted.container.textContent).toContain('Order Summary');
+    expect(mounted.container.textContent).toContain('Restored Draft Title');
+    expect(buttonByText(mounted.container, 'Edit')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Delete')).toBeUndefined();
+    expect(mounted.container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+    await act(async () => {
+      buttonByText(mounted.container, 'Dashboard')?.click();
+    });
+    expect(mounted.container.querySelector('[aria-label="Search decisions"]')).not.toBeNull();
+
+    // Open dec-1 and test EDT-2 / N-40 delete confirmation dialog + marker:remove cleanup.
     await act(async () => {
       buttonByText(mounted.container, 'Restored Draft Title')?.click();
     });
@@ -554,9 +588,29 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       ).find((b) => b.textContent?.trim() === 'Delete') as HTMLButtonElement | undefined;
       dialogDelete?.click();
     });
+    expect(window.parent.postMessage).toHaveBeenCalledWith(
+      { pluginMessage: { type: 'marker:remove', decisionId: 'd-new-1' } },
+      '*',
+    );
     expect(mounted.container.textContent).toContain(
       'Record a decision linked to a frame in this file.',
     );
+
+    // Selecting a marker whose decision was deleted (or belongs to another account, N-11) shows a clean missing state.
+    await act(async () => {
+      dispatchMainMessage({
+        type: 'marker:selected',
+        decisionId: 'd-new-1',
+        frameNodeId: '10:2',
+        frameName: 'Order Summary',
+      });
+    });
+    expect(mounted.container.textContent).toContain(
+      'This decision is no longer available or belongs to another Motiv account.',
+    );
+    await act(async () => {
+      buttonByText(mounted.container, 'Back to dashboard')?.click();
+    });
 
     // LOG-6: searching with no matches shows "Clear filters".
     const searchInput = mounted.container.querySelector(

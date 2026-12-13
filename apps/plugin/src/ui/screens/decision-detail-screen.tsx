@@ -12,6 +12,7 @@ import { Spinner } from '../components/spinner.js';
 import { ChevronLeftIcon } from '../components/ui-icons.js';
 import { useAuth } from '../hooks/use-auth.js';
 import { usePluginMessage } from '../hooks/use-plugin-message.js';
+import { sendToMain } from '../plugin-bridge.js';
 
 export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
   const { token } = useAuth();
@@ -62,6 +63,7 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
     setBusy(false);
     setConfirmDelete(false);
     if (!res.ok) return setActionError(formatApiError(res));
+    sendToMain({ type: 'marker:remove', decisionId });
     navigate({ name: 'decision-list' });
   };
 

@@ -2,8 +2,15 @@
 // A-01, N-20, PRD 7.2: parse every incoming message with Zod and validate every outgoing message.
 
 import { MainToUiMessage, UiToMainMessage, type MainToUi } from '@ddl/shared';
+import {
+  attachPageMarkerTracking,
+  reconcilePageMarkers,
+  removeDecisionMarkers,
+  syncDecisionMarkers,
+} from './markers.js';
 import { navigateToLinkedNode } from './navigation.js';
 import {
+  emitSelectedMarkerIfAny,
   readAvailableFrames,
   readCurrentSelection,
   subscribeToSelectionChanges,
@@ -86,11 +93,16 @@ export async function processUiMessage(raw: unknown): Promise<boolean> {
   const msg = parsed.data;
   switch (msg.type) {
     case 'selection:subscribe':
-      subscribeToSelectionChanges(postToUi, checkFileNameChange);
+      subscribeToSelectionChanges(postToUi, checkFileNameChange, () => {
+        attachPageMarkerTracking(figma.currentPage);
+        void reconcilePageMarkers(figma.currentPage);
+      });
+      attachPageMarkerTracking(figma.currentPage);
       postToUi({
         type: 'selection:changed',
         nodes: readCurrentSelection(),
       });
+      await emitSelectedMarkerIfAny(postToUi);
       return true;
 
     case 'file:info': {
@@ -132,6 +144,24 @@ export async function processUiMessage(raw: unknown): Promise<boolean> {
     case 'ui:resize':
       // UI-1: resize within 320..560px range enforced by UiToMainMessage.
       figma.ui.resize(msg.width, PLUGIN_HEIGHT);
+      return true;
+
+    case 'marker:sync':
+      await syncDecisionMarkers({
+        decisionId: msg.decisionId,
+        title: msg.title,
+        fileKey: msg.fileKey,
+        links: msg.links,
+      });
+      return true;
+
+    case 'marker:remove':
+      await removeDecisionMarkers(msg.decisionId);
+      return true;
+
+    case 'marker:reconcile':
+      attachPageMarkerTracking(figma.currentPage);
+      await reconcilePageMarkers(figma.currentPage);
       return true;
   }
 }

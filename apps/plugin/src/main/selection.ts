@@ -2,6 +2,7 @@
 // FIG-1, A-02, L-04, PRD 7.2: main thread owns the Figma API; resolve enclosing frames & walk parents for PAGE.
 
 import { FrameNodeType, MainToUiMessage, type MainToUi } from '@ddl/shared';
+import { findMotivMarkerAncestor, isMotivMarkerNode, readMarkerMetadata } from './marker-node.js';
 
 export type SelectionNodeInfo = {
   nodeId: string;
@@ -16,6 +17,7 @@ const MAX_LISTED_FRAMES = 500;
 let activeSelectionListener: (() => void) | null = null;
 let activePageListener: (() => void) | null = null;
 let activeActivityCallback: (() => void) | null = null;
+let activePageChangeCallback: (() => void) | null = null;
 
 /** Walk up parent pointers until reaching the owning PageNode (PRD 7.2). */
 export function getPageForNode(node: BaseNode): PageNode | null {
@@ -29,12 +31,18 @@ export function getPageForNode(node: BaseNode): PageNode | null {
   return null;
 }
 
-/** Resolve a selected node (or one of its ancestors) to a valid selectable frame type. */
+/** Resolve a selected node (or one of its ancestors) to a valid selectable frame type, excluding Motiv markers. */
 export function resolveEnclosingFrame(
   node: BaseNode,
 ): { node: BaseNode; nodeType: FrameNodeType } | null {
+  if (isMotivMarkerNode(node)) {
+    return null;
+  }
   let current: BaseNode | null = node;
   while (current !== null && current.type !== 'PAGE' && current.type !== 'DOCUMENT') {
+    if (isMotivMarkerNode(current)) {
+      return null;
+    }
     const parsed = FrameNodeType.safeParse(current.type);
     if (parsed.success) {
       return { node: current, nodeType: parsed.data };
@@ -42,6 +50,58 @@ export function resolveEnclosingFrame(
     current = current.parent;
   }
   return null;
+}
+
+/** Detect if the current Figma selection points to a single Motiv canvas decision marker. */
+export async function readSelectedMarkerAsync(): Promise<{
+  decisionId: string;
+  frameNodeId: string;
+  frameName: string | null;
+} | null> {
+  const selection = figma.currentPage?.selection;
+  if (!Array.isArray(selection) || selection.length === 0) {
+    return null;
+  }
+  let marker: SceneNode | null = null;
+  for (const selected of selection) {
+    const ancestor = findMotivMarkerAncestor(selected);
+    if (ancestor === null) {
+      return null;
+    }
+    if (marker !== null && marker.id !== ancestor.id) {
+      return null;
+    }
+    marker = ancestor;
+  }
+  if (marker === null) {
+    return null;
+  }
+  const meta = readMarkerMetadata(marker);
+  if (meta === null) {
+    return null;
+  }
+  const frameNode = await figma.getNodeByIdAsync(meta.frameNodeId);
+  return {
+    decisionId: meta.decisionId,
+    frameNodeId: meta.frameNodeId,
+    frameName: frameNode?.name ?? null,
+  };
+}
+
+/** Emit marker:selected to the UI if the current canvas selection is a Motiv marker. */
+export async function emitSelectedMarkerIfAny(post: (msg: MainToUi) => void): Promise<void> {
+  const selectedMarker = await readSelectedMarkerAsync();
+  if (selectedMarker === null) {
+    return;
+  }
+  post(
+    MainToUiMessage.parse({
+      type: 'marker:selected',
+      decisionId: selectedMarker.decisionId,
+      frameNodeId: selectedMarker.frameNodeId,
+      frameName: selectedMarker.frameName,
+    }),
+  );
 }
 
 /** Snapshot currently selected frames (auto-resolving nested layers to their enclosing frame). */
@@ -83,6 +143,9 @@ function collectFramesFromChildren(
   for (const child of children) {
     if (out.length >= MAX_LISTED_FRAMES) {
       return;
+    }
+    if (isMotivMarkerNode(child)) {
+      continue;
     }
     const parsed = FrameNodeType.safeParse(child.type);
     if (parsed.success && !seen.has(child.id)) {
@@ -137,9 +200,13 @@ export async function readAvailableFrames(): Promise<SelectionNodeInfo[]> {
 export function subscribeToSelectionChanges(
   post: (msg: MainToUi) => void,
   onActivity?: () => void,
+  onPageChange?: () => void,
 ): void {
   if (onActivity) {
     activeActivityCallback = onActivity;
+  }
+  if (onPageChange) {
+    activePageChangeCallback = onPageChange;
   }
   if (activeSelectionListener !== null) {
     return;
@@ -150,6 +217,7 @@ export function subscribeToSelectionChanges(
       nodes: readCurrentSelection(),
     });
     post(payload);
+    void emitSelectedMarkerIfAny(post);
     activeActivityCallback?.();
   };
   activePageListener = () => {
@@ -158,6 +226,8 @@ export function subscribeToSelectionChanges(
       nodes: readCurrentSelection(),
     });
     post(payload);
+    void emitSelectedMarkerIfAny(post);
+    activePageChangeCallback?.();
     activeActivityCallback?.();
   };
   figma.on('selectionchange', activeSelectionListener);
@@ -175,4 +245,5 @@ export function resetSelectionSubscription(): void {
   activeSelectionListener = null;
   activePageListener = null;
   activeActivityCallback = null;
+  activePageChangeCallback = null;
 }

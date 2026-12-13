@@ -8,6 +8,12 @@
   "documentAccess": "dynamic-page",
   "editorType": ["figma"],
   "ui": "dist/ui.html",
+  "relaunchButtons": [
+    {
+      "command": "open",
+      "name": "View decision in Motiv"
+    }
+  ],
   "networkAccess": {
     "allowedDomains": ["none"],
     "devAllowedDomains": ["http://localhost:3000"]

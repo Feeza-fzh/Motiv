@@ -38,6 +38,7 @@ import { ChevronLeftIcon } from '../components/ui-icons.js';
 import { useAuth } from '../hooks/use-auth.js';
 import { useDecisionDraft, type DecisionDraftData } from '../hooks/use-decision-draft.js';
 import { useFigmaFile } from '../hooks/use-figma-file.js';
+import { sendToMain } from '../plugin-bridge.js';
 
 type Props =
   | {
@@ -388,6 +389,15 @@ export function DecisionFormScreen(props: Props) {
       }
       clearDraft();
       markFileHasDecisions();
+      if (fileKey) {
+        sendToMain({
+          type: 'marker:sync',
+          decisionId: res.data.id,
+          title: res.data.title,
+          fileKey,
+          links: res.data.links.map((l) => ({ nodeId: l.nodeId, pageId: l.pageId })),
+        });
+      }
       if (props.isFirstDecision) {
         navigate({ name: 'decision-list' });
         return;
@@ -414,6 +424,15 @@ export function DecisionFormScreen(props: Props) {
       if (res.code === 'VALIDATION' && res.fields) setFieldErrors(res.fields);
       else setFormError(formatApiError(res));
       return;
+    }
+    if (fileKey) {
+      sendToMain({
+        type: 'marker:sync',
+        decisionId: res.data.id,
+        title: res.data.title,
+        fileKey,
+        links: plainLinks.map((l) => ({ nodeId: l.nodeId, pageId: l.pageId })),
+      });
     }
     navigate({ name: 'decision-detail', decisionId: res.data.id });
   };

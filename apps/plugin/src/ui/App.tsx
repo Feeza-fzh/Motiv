@@ -1,15 +1,18 @@
 // App.tsx – plugin UI root with conditional first-decision onboarding, file-first router, session restoration, and offline recovery.
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ErrorBanner } from './components/error-banner.js';
 import { Spinner } from './components/spinner.js';
 import { WindowResizeHandle } from './components/window-resize-handle.js';
 import { AuthContext, useAuthState } from './hooks/use-auth.js';
 import { FigmaFileContext, useFigmaFileState } from './hooks/use-figma-file.js';
+import { usePluginMessage } from './hooks/use-plugin-message.js';
+import { sendToMain } from './plugin-bridge.js';
 import { DecisionDetailScreen } from './screens/decision-detail-screen.js';
 import { DecisionFormScreen } from './screens/decision-form-screen.js';
 import { DecisionListScreen } from './screens/decision-list-screen.js';
 import { FirstDecisionScreen } from './screens/first-decision-screen.js';
+import { MarkerDecisionScreen } from './screens/marker-decision-screen.js';
 import { SignInScreen } from './screens/sign-in-screen.js';
 import { SupersedeScreen } from './screens/supersede-screen.js';
 
@@ -19,6 +22,7 @@ export type Route =
   | { name: 'decision-create'; isFirstDecision?: boolean }
   | { name: 'decision-edit'; decisionId: string }
   | { name: 'decision-detail'; decisionId: string }
+  | { name: 'marker-detail'; decisionId: string; frameNodeId: string; frameName: string | null }
   | { name: 'decision-supersede'; decisionId: string };
 
 type RouterState = {
@@ -44,15 +48,68 @@ export function App() {
   });
   const [route, setRoute] = useState<Route>({ name: 'decision-list' });
   const [resolvedFileKey, setResolvedFileKey] = useState<string | null>(null);
+  const [pendingMarker, setPendingMarker] = useState<{
+    decisionId: string;
+    frameNodeId: string;
+    frameName: string | null;
+  } | null>(null);
+
+  const routeRef = useRef<Route>(route);
+  routeRef.current = route;
 
   const currentFileMarker = figmaFile.fileReady ? (figmaFile.fileKey ?? '__no-file-key__') : null;
+
+  usePluginMessage(
+    'marker:selected',
+    useCallback((msg) => {
+      // Never interrupt an active create/edit form with an accidental canvas marker click.
+      const currentName = routeRef.current.name;
+      if (currentName === 'decision-create' || currentName === 'decision-edit') {
+        return;
+      }
+      setPendingMarker({
+        decisionId: msg.decisionId,
+        frameNodeId: msg.frameNodeId,
+        frameName: msg.frameName,
+      });
+    }, []),
+  );
 
   useEffect(() => {
     if (!auth.isSignedIn) {
       setResolvedFileKey(null);
+      setPendingMarker(null);
       setRoute({ name: 'decision-list' });
     }
   }, [auth.isSignedIn]);
+
+  // Re-snap existing canvas markers when the workspace is ready on the open Figma file.
+  useEffect(() => {
+    if (!auth.isSignedIn || currentFileMarker === null || !figmaFile.workspaceReady) {
+      return;
+    }
+    sendToMain({ type: 'marker:reconcile' });
+  }, [auth.isSignedIn, currentFileMarker, figmaFile.workspaceReady]);
+
+  // Open read-only marker detail view whenever a canvas marker is selected (including on relaunch).
+  useEffect(() => {
+    if (
+      pendingMarker === null ||
+      !auth.isSignedIn ||
+      currentFileMarker === null ||
+      !figmaFile.workspaceReady
+    ) {
+      return;
+    }
+    setResolvedFileKey(currentFileMarker);
+    setRoute({
+      name: 'marker-detail',
+      decisionId: pendingMarker.decisionId,
+      frameNodeId: pendingMarker.frameNodeId,
+      frameName: pendingMarker.frameName,
+    });
+    setPendingMarker(null);
+  }, [pendingMarker, auth.isSignedIn, currentFileMarker, figmaFile.workspaceReady]);
 
   // Resolve initial landing screen per Figma file based on whether that file has any decisions.
   useEffect(() => {
@@ -60,7 +117,8 @@ export function App() {
       !auth.isSignedIn ||
       currentFileMarker === null ||
       !figmaFile.workspaceReady ||
-      figmaFile.workspaceError !== null
+      figmaFile.workspaceError !== null ||
+      pendingMarker !== null
     ) {
       return;
     }
@@ -78,6 +136,7 @@ export function App() {
     figmaFile.workspaceError,
     figmaFile.fileDecisionCount,
     resolvedFileKey,
+    pendingMarker,
   ]);
 
   const renderContent = () => {
@@ -168,7 +227,14 @@ export function App() {
 
     // Avoid a one-frame flash of the dashboard before the landing effect commits for a new file.
     let activeRoute: Route = route;
-    if (resolvedFileKey !== currentFileMarker) {
+    if (pendingMarker !== null) {
+      activeRoute = {
+        name: 'marker-detail',
+        decisionId: pendingMarker.decisionId,
+        frameNodeId: pendingMarker.frameNodeId,
+        frameName: pendingMarker.frameName,
+      };
+    } else if (resolvedFileKey !== currentFileMarker) {
       activeRoute =
         figmaFile.fileDecisionCount === 0 ? { name: 'first-decision' } : { name: 'decision-list' };
     }
@@ -182,6 +248,14 @@ export function App() {
         return <DecisionFormScreen mode="edit" decisionId={activeRoute.decisionId} />;
       case 'decision-detail':
         return <DecisionDetailScreen decisionId={activeRoute.decisionId} />;
+      case 'marker-detail':
+        return (
+          <MarkerDecisionScreen
+            decisionId={activeRoute.decisionId}
+            frameNodeId={activeRoute.frameNodeId}
+            frameName={activeRoute.frameName}
+          />
+        );
       case 'decision-supersede':
         return <SupersedeScreen decisionId={activeRoute.decisionId} />;
       case 'decision-list':
