@@ -672,7 +672,8 @@ describe('plugin UI bridge, API client, and file-first workflow (A-01, AUTH-2, A
     // Returning user on File A (>= 1 decisions) goes straight to the decisions dashboard with frame names shown.
     expect(mounted.container.textContent).toContain('Marketing Site');
     expect(mounted.container.textContent).toContain('Use flat hairline borders');
-    expect(mounted.container.textContent).toContain('Pricing Card');
+    expect(mounted.container.textContent).not.toContain('Pricing Card');
+    expect(mounted.container.querySelector('.plugin-frame-pill')).toBeNull();
     expect(mounted.container.textContent).not.toContain('Whole file');
     expect(mounted.container.querySelector('[aria-label="Search decisions"]')).not.toBeNull();
     expect(mounted.container.textContent).not.toContain('Document your first decision');
