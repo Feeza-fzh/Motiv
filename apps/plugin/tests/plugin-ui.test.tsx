@@ -153,6 +153,17 @@ describe('plugin UI bridge, API client, and file-first workflow (A-01, AUTH-2, A
       expect(formatApiError(rateRes)).toContain('15s');
     }
 
+    expect(
+      formatApiError({
+        ok: false,
+        status: 500,
+        code: 'INTERNAL',
+        message: 'Unexpected error',
+        requestId: '509eee9d-b15c-4ff3-a07b-92b53335c444',
+        offline: false,
+      }),
+    ).toBe('Something went wrong.');
+
     const onUnauth = vi.fn();
     setUnauthorizedHandler(onUnauth);
     await apiGet('/unauth', 'tok');

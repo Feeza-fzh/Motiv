@@ -154,9 +154,7 @@ export function formatApiError(failure: ApiFailure): string {
         ? `Too many requests. Wait ${failure.retryAfterSeconds}s and try again.`
         : 'Too many requests. Wait a moment and try again.';
     case 'INTERNAL':
-      return failure.requestId
-        ? `Something went wrong (ref: ${failure.requestId}).`
-        : 'Something went wrong.';
+      return 'Something went wrong.';
     default:
       return failure.message;
   }
