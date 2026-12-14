@@ -32,10 +32,18 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
     if (token === null) return;
     setLoading(true);
     setError(null);
+    setActionError(null);
+    setConfirmDelete(false);
+    setPendingNavLinkId(null);
+    setMissingLinkIds({});
     const decRes = await getDecision(decisionId, token);
     setLoading(false);
     if (!decRes.ok) {
-      setError(decRes.code === 'NOT_FOUND' ? 'Decision no longer exists.' : formatApiError(decRes));
+      setError(
+        decRes.code === 'NOT_FOUND'
+          ? 'This decision is no longer available or belongs to another Motiv account.'
+          : formatApiError(decRes),
+      );
       return;
     }
     setDecision(decRes.data);

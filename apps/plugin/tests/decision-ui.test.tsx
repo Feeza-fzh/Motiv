@@ -580,7 +580,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     });
     expect(mounted.container.querySelector('[role="menu"]')).toBeNull();
 
-    // Selecting a canvas marker opens the dedicated strictly read-only decision detail view.
+    // Selecting a canvas marker opens the actual DecisionDetailScreen (not a separate page).
     await act(async () => {
       dispatchMainMessage({
         type: 'marker:selected',
@@ -589,17 +589,16 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
         frameName: 'Order Summary',
       });
     });
-    expect(mounted.container.textContent).toContain('Read-only');
-    expect(mounted.container.textContent).toContain('Associated frame');
+    expect(mounted.container.textContent).not.toContain('Read-only');
+    expect(mounted.container.textContent).not.toContain('Associated frame');
     expect(mounted.container.textContent).toContain('Order Summary');
     expect(mounted.container.textContent).toContain('Restored Draft Title');
-    expect(buttonByText(mounted.container, 'Edit')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Edit')).toBeTruthy();
     expect(buttonByText(mounted.container, 'Accept')).toBeUndefined();
     expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
-    expect(buttonByText(mounted.container, 'Delete')).toBeUndefined();
-    expect(mounted.container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+    expect(buttonByText(mounted.container, 'Delete')).toBeTruthy();
     await act(async () => {
-      buttonByText(mounted.container, 'Dashboard')?.click();
+      buttonByText(mounted.container, 'Back')?.click();
     });
     expect(mounted.container.querySelector('[aria-label="Search decisions"]')).not.toBeNull();
 
@@ -638,7 +637,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       'This decision is no longer available or belongs to another Motiv account.',
     );
     await act(async () => {
-      buttonByText(mounted.container, 'Back to dashboard')?.click();
+      buttonByText(mounted.container, 'Back to log')?.click();
     });
 
     // LOG-6: searching with no matches shows "Clear filters".
@@ -710,7 +709,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     );
   });
 
-  it('opens directly into the read-only decision view when launched via a marker relaunch button while checking session', async () => {
+  it('opens directly into the actual decision detail screen when launched via a marker relaunch button while checking session', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL | Request) => {
@@ -800,7 +799,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       });
     });
 
-    // Now session restoration finishes -> plugin should go straight to the read-only decision view.
+    // Now session restoration finishes -> plugin should go straight to the actual decision detail screen.
     await act(async () => {
       dispatchMainMessage({ type: 'storage:value', key: 'ddl:currentUserId', value: 'user-1' });
     });
@@ -808,11 +807,13 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       dispatchMainMessage({ type: 'storage:value', key: 'token:user-1', value: 'tok-abc' });
     });
 
-    expect(mounted.container.textContent).toContain('Read-only');
+    expect(mounted.container.textContent).not.toContain('Read-only');
     expect(mounted.container.textContent).toContain('Checkout Card');
     expect(mounted.container.textContent).toContain('Use sticky CTA on checkout');
     expect(mounted.container.textContent).toContain('Improved completion by 14%');
-    expect(buttonByText(mounted.container, 'Edit')).toBeUndefined();
-    expect(mounted.container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+    expect(buttonByText(mounted.container, 'Edit')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Delete')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Back')).toBeTruthy();
   });
 });
