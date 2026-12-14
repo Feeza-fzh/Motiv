@@ -403,6 +403,10 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     expect(mounted.container.textContent).toContain('Restored Draft Title');
     expect(mounted.container.textContent).toContain('Card Frame');
 
+    // STA-1, STA-3, N-25: Proposed decisions show Accept (not Supersede) in the header.
+    expect(buttonByText(mounted.container, 'Accept')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
+
     // DEC-4: evidence links render as direct external anchors so clicking opens the URL in the browser.
     const evidenceAnchor = mounted.container.querySelector(
       'a.plugin-evidence-link-btn[href="https://example.com/research"]',
@@ -510,7 +514,17 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     });
     expect(mounted.container.textContent).toContain('Order Summary');
 
-    // STA-3, N-25: Supersede screen excludes self from replacement dropdown.
+    // STA-1, STA-3, N-25: Revisited decisions show Accept (not Supersede); accepting promotes to Accepted and reveals Supersede.
+    expect(buttonByText(mounted.container, 'Accept')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
+    await act(async () => {
+      buttonByText(mounted.container, 'Accept')?.click();
+    });
+    expect(mounted.container.textContent).toContain('Accepted');
+    expect(buttonByText(mounted.container, 'Accept')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeTruthy();
+
+    // STA-3, N-25: Supersede screen excludes self from replacement dropdown, and once Superseded neither Accept nor Supersede is shown.
     await act(async () => {
       buttonByText(mounted.container, 'Supersede')?.click();
     });
@@ -518,9 +532,20 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       mounted.container.querySelectorAll('#replacement-select option'),
     ).map((o) => o.textContent);
     expect(optionTexts).not.toContain('Restored Draft Title');
+    const supersedeReason = mounted.container.querySelector(
+      '#supersede-reason',
+    ) as HTMLTextAreaElement;
     await act(async () => {
-      buttonByText(mounted.container, 'Cancel')?.click();
+      setFieldValue(supersedeReason, 'Replaced after updated navigation review');
     });
+    await act(async () => {
+      buttonByText(mounted.container, 'Mark superseded')?.click();
+    });
+    expect(mounted.container.textContent).toContain('Superseded');
+    expect(buttonByText(mounted.container, 'Accept')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Edit')).toBeTruthy();
+    expect(buttonByText(mounted.container, 'Delete')).toBeTruthy();
 
     // Return to dashboard: frame label pills are hidden on the list; no Whole file scope button or date range filter inputs exist.
     await act(async () => {
@@ -569,6 +594,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     expect(mounted.container.textContent).toContain('Order Summary');
     expect(mounted.container.textContent).toContain('Restored Draft Title');
     expect(buttonByText(mounted.container, 'Edit')).toBeUndefined();
+    expect(buttonByText(mounted.container, 'Accept')).toBeUndefined();
     expect(buttonByText(mounted.container, 'Supersede')).toBeUndefined();
     expect(buttonByText(mounted.container, 'Delete')).toBeUndefined();
     expect(mounted.container.querySelectorAll('input, textarea, select')).toHaveLength(0);

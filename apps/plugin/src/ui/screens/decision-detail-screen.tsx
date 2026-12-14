@@ -1,10 +1,10 @@
-// decision-detail-screen.tsx – read-only decision detail view with linked frame navigation and Edit/Supersede/Delete actions (DET-1, STA-3, EDT-2, N-28, N-40).
+// decision-detail-screen.tsx – read-only decision detail view with linked frame navigation and Edit/Accept/Supersede/Delete actions (DET-1, STA-1, STA-3, EDT-2, N-25, N-28, N-40).
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from '../App.js';
 import { formatApiError } from '../api/client.js';
 import type { DecisionDetailItem } from '../api/decision-types.js';
-import { deleteDecision, getDecision } from '../api/decisions.js';
+import { deleteDecision, getDecision, updateDecision } from '../api/decisions.js';
 import { DecisionDetailBody } from '../components/decision-detail-body.js';
 import { ErrorBanner } from '../components/error-banner.js';
 import { FigmaLinksSection } from '../components/figma-links-section.js';
@@ -24,7 +24,9 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
   const [pendingNavLinkId, setPendingNavLinkId] = useState<string | null>(null);
   const [missingLinkIds, setMissingLinkIds] = useState<Record<string, boolean>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const actionPending = busy || accepting;
 
   const loadDetail = useCallback(async () => {
     if (token === null) return;
@@ -56,9 +58,21 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
     ),
   );
 
+  const handleAcceptDecision = async () => {
+    if (token === null || actionPending) return;
+    setAccepting(true);
+    setActionError(null);
+    // STA-1, N-25: one-click progression from Proposed/Revisited to Accepted via PATCH.
+    const res = await updateDecision(decisionId, { status: 'ACCEPTED' }, token);
+    setAccepting(false);
+    if (!res.ok) return setActionError(formatApiError(res));
+    setDecision(res.data);
+  };
+
   const handleDeleteDecision = async () => {
-    if (token === null || busy) return;
+    if (token === null || actionPending) return;
     setBusy(true);
+    setActionError(null);
     const res = await deleteDecision(decisionId, token);
     setBusy(false);
     setConfirmDelete(false);
@@ -116,20 +130,35 @@ export function DecisionDetailScreen({ decisionId }: { decisionId: string }) {
           <button
             type="button"
             className="plugin-btn-secondary plugin-btn-sm"
+            disabled={actionPending}
             onClick={() => navigate({ name: 'decision-edit', decisionId })}
           >
             Edit
           </button>
-          <button
-            type="button"
-            className="plugin-btn-secondary plugin-btn-sm"
-            onClick={() => navigate({ name: 'decision-supersede', decisionId })}
-          >
-            Supersede
-          </button>
+          {(decision.status === 'PROPOSED' || decision.status === 'REVISITED') && (
+            <button
+              type="button"
+              className="plugin-btn-secondary plugin-btn-sm"
+              disabled={actionPending}
+              onClick={() => void handleAcceptDecision()}
+            >
+              {accepting ? 'Accepting...' : 'Accept'}
+            </button>
+          )}
+          {decision.status === 'ACCEPTED' && (
+            <button
+              type="button"
+              className="plugin-btn-secondary plugin-btn-sm"
+              disabled={actionPending}
+              onClick={() => navigate({ name: 'decision-supersede', decisionId })}
+            >
+              Supersede
+            </button>
+          )}
           <button
             type="button"
             className="plugin-btn-ghost-danger plugin-btn-sm"
+            disabled={actionPending}
             onClick={() => setConfirmDelete(true)}
           >
             Delete
