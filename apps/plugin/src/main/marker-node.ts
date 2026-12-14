@@ -121,6 +121,7 @@ export function createMarkerNode(options: {
     const inset = (MARKER_SIZE - MARKER_ICON_SIZE) / 2;
     icon.x = inset;
     icon.y = inset;
+    icon.locked = true;
     badge.appendChild(icon);
   }
 

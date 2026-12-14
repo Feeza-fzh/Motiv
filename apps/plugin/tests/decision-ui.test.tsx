@@ -683,4 +683,110 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
       '*',
     );
   });
+
+  it('opens directly into the read-only decision view when launched via a marker relaunch button while checking session', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request) => {
+        const u = String(url);
+        if (u.includes('/api/v1/billing/plan')) {
+          return jsonRes({
+            plan: 'FREE',
+            limits: { projects: 2, decisions: 50 },
+            usage: { projects: 1, decisions: 1 },
+            canCreateProject: true,
+            canCreateDecision: true,
+            emailVerified: true,
+          });
+        }
+        if (u.includes('/api/v1/projects?fileKey=')) {
+          return jsonRes({
+            items: [
+              {
+                id: 'ws-1',
+                name: 'Checkout File',
+                description: null,
+                type: 'PRODUCT',
+                figmaFileKey: 'open-file-key',
+                figmaFileName: 'Checkout File',
+                decisionCount: 1,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          });
+        }
+        if (u.endsWith('/api/v1/decisions/dec-relaunch')) {
+          return jsonRes({
+            id: 'dec-relaunch',
+            projectId: 'ws-1',
+            title: 'Use sticky CTA on checkout',
+            context: 'Mobile users missed the primary CTA below the fold.',
+            decisionMade: 'Pin the primary checkout CTA to the bottom viewport.',
+            rationale: 'Improved completion by 14% in prototype tests.',
+            alternatives: null,
+            rejectionReason: null,
+            evidence: null,
+            evidenceLinks: [],
+            constraints: null,
+            status: 'ACCEPTED',
+            decidedAt: '2026-12-10T00:00:00.000Z',
+            replacedById: null,
+            replacedBy: null,
+            replaces: [],
+            links: [
+              {
+                id: 'link-r1',
+                decisionId: 'dec-relaunch',
+                fileKey: 'open-file-key',
+                pageId: '0:1',
+                nodeId: '10:1',
+                nodeName: 'Checkout Card',
+                nodeType: 'FRAME',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+            revisions: [],
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+        }
+        return jsonRes({ items: [], totalCount: 0, nextCursor: null });
+      }),
+    );
+
+    const mounted = await renderNode(<App />);
+    cleanups.push(mounted.unmount);
+
+    // Simulate Figma relaunch: marker:selected arrives from selection:subscribe BEFORE session restore completes.
+    await act(async () => {
+      dispatchMainMessage({
+        type: 'marker:selected',
+        decisionId: 'dec-relaunch',
+        frameNodeId: '10:1',
+        frameName: 'Checkout Card',
+      });
+      dispatchMainMessage({
+        type: 'file:info',
+        fileKey: 'open-file-key',
+        fileName: 'Checkout File',
+      });
+    });
+
+    // Now session restoration finishes -> plugin should go straight to the read-only decision view.
+    await act(async () => {
+      dispatchMainMessage({ type: 'storage:value', key: 'ddl:currentUserId', value: 'user-1' });
+    });
+    await act(async () => {
+      dispatchMainMessage({ type: 'storage:value', key: 'token:user-1', value: 'tok-abc' });
+    });
+
+    expect(mounted.container.textContent).toContain('Read-only');
+    expect(mounted.container.textContent).toContain('Checkout Card');
+    expect(mounted.container.textContent).toContain('Use sticky CTA on checkout');
+    expect(mounted.container.textContent).toContain('Improved completion by 14%');
+    expect(buttonByText(mounted.container, 'Edit')).toBeUndefined();
+    expect(mounted.container.querySelectorAll('input, textarea, select')).toHaveLength(0);
+  });
 });

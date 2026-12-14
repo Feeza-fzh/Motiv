@@ -218,6 +218,11 @@ export async function reconcilePageMarkers(page: PageNode = figma.currentPage): 
       if (rect !== null) {
         positionMarkersForFrame(page, frameNodeId, rect);
       }
+      for (const marker of frameMarkers) {
+        if (typeof marker.setRelaunchData === 'function') {
+          marker.setRelaunchData({ open: '' });
+        }
+      }
     }
   } finally {
     isMutatingMarkers = false;

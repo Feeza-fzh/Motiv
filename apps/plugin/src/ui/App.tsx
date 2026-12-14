@@ -76,12 +76,12 @@ export function App() {
   );
 
   useEffect(() => {
-    if (!auth.isSignedIn) {
+    if (auth.status === 'signed-out') {
       setResolvedFileKey(null);
       setPendingMarker(null);
       setRoute({ name: 'decision-list' });
     }
-  }, [auth.isSignedIn]);
+  }, [auth.status]);
 
   // Re-snap existing canvas markers when the workspace is ready on the open Figma file.
   useEffect(() => {
