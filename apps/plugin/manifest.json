@@ -15,7 +15,7 @@
     }
   ],
   "networkAccess": {
-    "allowedDomains": ["none"],
+    "allowedDomains": ["https://usemotiv.vercel.app"],
     "devAllowedDomains": ["http://localhost:3000"]
   }
 }

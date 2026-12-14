@@ -13,8 +13,12 @@ next-env.d.ts
 .env
 .env.local
 .env.*.local
+.vercel
 
 
 # antigravity rules
 .agents/rules/projectscope.md
 .agents/rules/locked-choices.md
+
+.vercel
+.env*
