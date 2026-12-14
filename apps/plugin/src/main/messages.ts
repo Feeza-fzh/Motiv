@@ -136,7 +136,7 @@ export async function processUiMessage(raw: unknown): Promise<boolean> {
       return true;
 
     case 'open:external':
-      if (/^https?:\/\//.test(msg.url)) {
+      if (/^https?:\/\//.test(msg.url) && typeof figma.openExternal === 'function') {
         figma.openExternal(msg.url);
       }
       return true;

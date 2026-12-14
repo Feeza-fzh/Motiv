@@ -173,6 +173,7 @@ describe('plugin UI bridge, API client, and file-first workflow (A-01, AUTH-2, A
   it('AUTH-2, N-16: SignInScreen opens web auth page, polls >= 2s, and lands directly on the open Figma file log', async () => {
     vi.useFakeTimers();
     let pollCount = 0;
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
 
     vi.stubGlobal(
       'fetch',
@@ -183,7 +184,7 @@ describe('plugin UI bridge, API client, and file-first workflow (A-01, AUTH-2, A
             {
               deviceCode: 'dev-secret-code',
               userCode: 'ABCD2345',
-              verifyUrl: 'http://localhost:3000/device?code=ABCD2345',
+              verifyUrl: 'https://usemotiv.vercel.app/device?code=ABCD2345',
               expiresIn: 600,
               interval: 1, // Even if response suggests 1s, UI clamps to >= 2s (N-16).
             },
@@ -242,11 +243,17 @@ describe('plugin UI bridge, API client, and file-first workflow (A-01, AUTH-2, A
       {
         pluginMessage: {
           type: 'open:external',
-          url: 'http://localhost:3000/device?code=ABCD2345',
+          url: 'https://usemotiv.vercel.app/device?code=ABCD2345',
         },
       },
       '*',
     );
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://usemotiv.vercel.app/device?code=ABCD2345',
+      '_blank',
+      'noopener,noreferrer',
+    );
+    openSpy.mockRestore();
     expect(mounted.container.textContent).toContain('Waiting for browser sign-in...');
     expect(mounted.container.textContent).not.toContain('ABCD2345');
 

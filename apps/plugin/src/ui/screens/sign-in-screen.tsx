@@ -34,10 +34,10 @@ export function SignInScreen() {
   }, []);
 
   const openInBrowser = useCallback((url: string) => {
-    // A-01, A-02: Figma's figma.openExternal handles https:// in production,
-    // but blocks non-HTTPS http://localhost URLs in local dev; fall back to window.open for http:// only.
+    // A-01, A-02: send open:external to main thread and also call window.open from the UI iframe
+    // for both http:// and https:// URLs so sign-in opens reliably in Figma Desktop.
     sendToMain({ type: 'open:external', url });
-    if (url.startsWith('http://')) {
+    if (/^https?:\/\//.test(url)) {
       window.open(url, '_blank', 'noopener,noreferrer');
     }
   }, []);
