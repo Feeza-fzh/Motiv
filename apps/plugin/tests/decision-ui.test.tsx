@@ -402,6 +402,7 @@ describe('File-first decision log, frame/whole-file creation, drafts, detail, li
     });
     expect(mounted.container.textContent).toContain('Restored Draft Title');
     expect(mounted.container.textContent).toContain('Card Frame');
+    expect(mounted.container.textContent).not.toContain('Page 0:1');
 
     // STA-1, STA-3, N-25: Proposed decisions show Accept (not Supersede) in the header.
     expect(buttonByText(mounted.container, 'Accept')).toBeTruthy();

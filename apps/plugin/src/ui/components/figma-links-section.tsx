@@ -21,7 +21,6 @@ export function FigmaLinksSection({ links, missingLinkIds, onNavigateLink }: Pro
       ) : (
         <div className="plugin-link-list">
           {links.map((link) => {
-            const pageLabel = `Page ${link.pageId}`;
             const isMissing = missingLinkIds[link.id] === true;
 
             return (
@@ -42,7 +41,6 @@ export function FigmaLinksSection({ links, missingLinkIds, onNavigateLink }: Pro
                   >
                     <NodeTypeIcon nodeType={link.nodeType} />
                     <span>{link.nodeName}</span>
-                    <span className="plugin-caption">({pageLabel})</span>
                   </button>
                   {isMissing && <span className="plugin-badge-warn">Node not found</span>}
                 </div>
